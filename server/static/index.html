@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Трансляция доски</title>
+<link rel="stylesheet" href="./static/canvas.css">
+<script type="module" src="./static/canvas.js"></script>
+</head>
+<body>
+<canvas aria-label="Слайд доски"></canvas>
+<nav class="slide-controls" aria-label="Навигация по слайдам" hidden>
+    <button id="previous-slide" type="button" aria-label="Предыдущий слайд">‹</button>
+    <select id="slide-select" aria-label="Выбрать слайд"></select>
+    <button id="next-slide" type="button" aria-label="Следующий слайд">›</button>
+    <button id="follow-live" type="button" aria-pressed="true">Прямой эфир</button>
+</nav>
+</body>
+</html>

@@ -5,9 +5,9 @@ import math
 
 import numpy as np
 
-from canvas.items import BoxItem
-from canvas.qt import QColor, QImage, QLineF, QPainter, QPen, QPointF, QPolygonF, QRectF, Qt
-from canvas.settings import Bool, Choice, Color, Float, HasSettings, Str
+from ..canvas.items import BoxItem
+from ..canvas.qt import QColor, QImage, QLineF, QPainter, QPen, QPointF, QPolygonF, QRectF, Qt
+from ..canvas.settings import Bool, Choice, Color, Float, HasSettings, Str
 from . import engine
 from .parser import parse
 
@@ -268,6 +268,8 @@ class Graph(BoxItem):
                         p.setBrush(fc)
                         for poly in data:
                             p.drawPolygon(poly)
+                    elif hasattr(p, "drawMask"):
+                        p.drawMask(flag, data[::-1], fc)
                     else:
                         m = np.ascontiguousarray(data[::-1])
                         rgba = np.zeros(m.shape + (4,), np.uint8)

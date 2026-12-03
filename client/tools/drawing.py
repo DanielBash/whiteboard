@@ -2,14 +2,10 @@ from __future__ import annotations
 
 import math
 
-
-from canvas import geom
-from canvas.items import Stroke
-from canvas.qt import QColor, QPainterPath, QPen, QPointF, QRectF, Qt
-from canvas.settings import Choice, Color, Float
-
-
-from canvas import Tool
+from ..canvas import Tool, auto_panel, geom
+from ..canvas.items import Stroke
+from ..canvas.qt import QColor, QPainterPath, QPen, QPointF, QRectF, Qt
+from ..canvas.settings import Choice, Color, Float
 
 
 class Pan(Tool):
@@ -22,10 +18,43 @@ class Brush(Tool):
     name = "brush"
     cursor = Qt.CursorShape.CrossCursor
     color = Color("#1e1e1e", label="Цвет")
-    width = Float(4, min=0.5, max=80, label="Толщина (пикс.)")
+    width = Float(4, min=0.5, max=80, label="Толщина")
     opacity = Float(1, min=0.05, max=1, label="Непрозрачность")
     smoothing = Float(1, min=0, max=1, label="Сглаживание")
     spacing = Float(2.5, min=0, max=30, ui=False, label="Расстояние между точками (пикс.)")
+    handwriting = Choice(
+        "fast", ["off", "fast", "upscaled"], label="Распознавание почерка",
+        choice_labels={"off": "Выключено", "fast": "Быстрое", "upscaled": "Расширенное"},
+    )
+    handwriting_language = Choice(
+        "ru", ["ru", "en"], label="Язык почерка", choice_labels={"ru": "Русский", "en": "Английский"},
+    )
+
+    def __init__(self, **kw):
+        self._handwriting = None
+        super().__init__(**kw)
+
+    def settings_panel(self, parent=None):
+        names = [bound.name for bound in self.settings if bound.spec.ui]
+        panel = auto_panel(self, names=names, parent=parent)
+        language_row = names.index("handwriting_language")
+
+        def show_language(mode):
+            panel.layout().setRowVisible(language_row, mode != "off")
+
+        unbind = self.settings.handwriting.connect(show_language)
+        panel.destroyed.connect(lambda *_: unbind())
+        show_language(self.handwriting)
+        return panel
+
+    def _emit(self, key, old, new):
+        if key in ("handwriting", "handwriting_language") and self._handwriting is not None:
+            self._handwriting.reset()
+        super()._emit(key, old, new)
+
+    def deactivate(self):
+        if self._handwriting is not None:
+            self._handwriting.reset()
 
     def make(self, p) -> Stroke:
         return Stroke(
@@ -33,6 +62,8 @@ class Brush(Tool):
         )
 
     def press(self, p):
+        if self._handwriting is not None and self.handwriting != "off":
+            self._handwriting.pen_down()
         p.obj = self.canvas.draft(self.make(p))
         p.obj.append(p.pos)
         p.added = p.screen
@@ -46,16 +77,24 @@ class Brush(Tool):
     def release(self, p):
         if p.screen != p.added:
             p.obj.append(p.pos)
-        self.canvas.commit(p.obj)
+        items = self.canvas.commit(p.obj)
+        if self.handwriting != "off" and self.canvas.tool is self and items == [p.obj]:
+            if self._handwriting is None or self._handwriting.canvas is not self.canvas:
+                from .handwriting import Handwriting
+
+                self._handwriting = Handwriting(self)
+            self._handwriting.append(p.obj, p.t0)
 
     def cancel(self, p):
         self.canvas.discard(p.obj)
+        if self._handwriting is not None:
+            self._handwriting.schedule()
 
 
 class Eraser(Tool):
     name = "eraser"
     cursor = Qt.CursorShape.BlankCursor
-    radius = Float(16, min=2, max=200, label="Радиус (пикс.)")
+    radius = Float(16, min=2, max=200, label="Радиус")
 
     def __init__(self, **kw):
         super().__init__(**kw)
@@ -261,7 +300,7 @@ class Select(Tool):
 class LineTool(Tool):
     name = "line"
     color = Color("#c74440", label="Цвет")
-    width = Float(4, min=1, max=40, label="Толщина (пикс.)")
+    width = Float(4, min=1, max=40, label="Толщина")
 
     def press(self, p):
         a = (p.pos.x(), p.pos.y())

@@ -2,12 +2,11 @@ from __future__ import annotations
 
 import math
 
-from canvas import geom
-from canvas.qt import QColor, QPen, QPointF, QRectF, Qt
-from canvas.settings import Bool, Choice, Color, Float, Int, Str
-from canvas import Tool
+from ..canvas import Tool, auto_panel, geom
+from ..canvas.qt import QColor, QPen, QPointF, QRectF, Qt
+from ..canvas.settings import Bool, Choice, Color, Float, Int, Str
+from ..physics import Body, Force, Rope, Spring
 from .drawing import Brush
-from physics import Body, Force, Rope, Spring
 
 
 def _sim(tool):
@@ -36,7 +35,20 @@ class BodyTool(Brush):
     elasticity = Float(0.3, min=0, max=1, label="Упругость")
     filled = Bool(True, label="Заливка")
     color = Color("#2d70b3", label="Цвет")
-    width = Float(6, min=1, max=60, label="Толщина (пикс.)")
+    width = Float(6, min=1, max=60, label="Толщина")
+
+    def settings_panel(self, parent=None):
+        names = ("shape", "kind", "width", "color", "filled", "mass", "friction", "elasticity")
+        panel = auto_panel(self, names=names, parent=parent)
+        form = panel.layout()
+
+        def show_fill(shape):
+            form.setRowVisible(names.index("filled"), shape != "line")
+
+        unbind = self.settings.shape.connect(show_fill)
+        panel.destroyed.connect(lambda *_: unbind())
+        show_fill(self.shape)
+        return panel
 
     def body_settings(self) -> dict:
         fill = QColor(self.color)
@@ -107,7 +119,7 @@ class RopeTool(Tool):
     damping = Float(0.5, min=0, max=1000, label="Затухание пружины")
     slack = Float(0, min=0, max=2, label="Запас длины (м)")
     color = Color("#8a5a2b", label="Цвет")
-    width = Float(3, min=0.5, max=30, label="Толщина (пикс.)")
+    width = Float(3, min=0.5, max=30, label="Толщина")
 
     def settings_panel(self, parent=None):
         panel = super().settings_panel(parent)
@@ -183,7 +195,7 @@ class ForceTool(Tool):
         choice_labels={"world": "Относительно доски", "body": "Относительно тела"},
     )
     color = Color("#c74440", label="Цвет")
-    label = Str("Сила: {F:.1f} Н", label="Подпись")
+    label = Str("Сила: {F:.1f} Н", label="Подпись", live=True)
     snap = Float(0.5, min=0, max=100, label="Шаг округления силы (Н)")
 
     def press(self, p):

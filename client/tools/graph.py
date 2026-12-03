@@ -1,13 +1,13 @@
 import math
 
-from canvas import Tool, Str
-from canvas.qt import QColor, QPen, QRectF, Qt
-from graph import Graph
+from ..canvas import Str, Tool
+from ..canvas.qt import QColor, QPen, QRectF, Qt
+from ..graph import Graph
 
 
 class GraphTool(Tool):
     name = "graph"
-    formula = Str("y = x^2", label="Формула нового графика")
+    formula = Str("y = x^2", label="Формула графика", live=True)
 
     def __init__(self, **kw):
         super().__init__(**kw)

@@ -5,9 +5,9 @@ import time
 
 import numpy as np
 
-from canvas import geom
-from canvas.items import Item
-from canvas.qt import (
+from ..canvas import geom
+from ..canvas.items import Item
+from ..canvas.qt import (
     QColor,
     QFont,
     QFontMetricsF,
@@ -21,7 +21,7 @@ from canvas.qt import (
     Qt,
     Signal,
 )
-from canvas.settings import Bool, Choice, Color, Float, HasSettings, Int, Str
+from ..canvas.settings import Bool, Choice, Color, Float, HasSettings, Int, Str
 
 
 class PhysicsItem(Item):
@@ -785,7 +785,15 @@ class Sim(HasSettings):
         traced = [b for b in self.items() if isinstance(b, Body) and b.trace and b.kind == "dynamic"]
         if not traced or not self.frames:
             return
-        from canvas.qt import QImage, QPainter
+
+        z = canvas.zoom
+        lists = {b.id: self._trace(b, 1.5 / z if b.strobe <= 0 else 0.0) for b in traced}
+        if getattr(p, "vector_output", False):
+            for b in traced:
+                self._paint_trace(p, b, lists[b.id], 0, z)
+            return
+
+        from ..canvas.qt import QImage, QPainter
 
         dpr = canvas.devicePixelRatioF()
         v = canvas.view
@@ -799,9 +807,6 @@ class Sim(HasSettings):
             v.dx(),
             v.dy(),
         )
-        z = canvas.zoom
-        steps = {b.id: (1.5 / z if b.strobe <= 0 else 0.0) for b in traced}
-        lists = {b.id: self._trace(b, steps[b.id]) for b in traced}
         if (
             self._trail_img is None
             or self._trail_key != key
@@ -817,28 +822,33 @@ class Sim(HasSettings):
         q.setRenderHint(QPainter.RenderHint.Antialiasing)
         q.setTransform(v)
         for b in traced:
-            pts, done = lists[b.id], self._trail_drawn.get(b.id, 0)
-            c = QColor(b.color)
-            c.setAlpha(150)
-            if b.strobe > 0:
-                k = max(1, round(b.strobe / self.dt))
-                q.setPen(Qt.PenStyle.NoPen)
-                q.setBrush(c)
-                for i in range(done, len(pts)):
-                    if i % k == 0:
-                        q.drawEllipse(pts[i], 3.5 / z, 3.5 / z)
-            elif len(pts) - max(done - 1, 0) > 1:
-                q.setPen(
-                    QPen(c, 2 / z, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
-                )
-                q.setBrush(Qt.BrushStyle.NoBrush)
-                q.drawPolyline(pts[max(done - 1, 0) :])
+            pts = lists[b.id]
+            self._paint_trace(q, b, pts, self._trail_drawn.get(b.id, 0), z)
             self._trail_drawn[b.id] = len(pts)
         q.end()
         p.save()
         p.resetTransform()
         p.drawImage(QPointF(0, 0), self._trail_img)
         p.restore()
+
+    def _paint_trace(self, painter, body, points, done, zoom):
+        color = QColor(body.color)
+        color.setAlpha(150)
+        if body.strobe > 0:
+            interval = max(1, round(body.strobe / self.dt))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(color)
+            start = ((done + interval - 1) // interval) * interval
+            for i in range(start, len(points), interval):
+                painter.drawEllipse(points[i], 3.5 / zoom, 3.5 / zoom)
+        else:
+            start = max(done - 1, 0)
+            if len(points) - start > 1:
+                painter.setPen(
+                    QPen(color, 2 / zoom, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+                )
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.drawPolyline(points[start:])
 
     def paint(self, p, canvas):
         self._paint_traces(p, canvas)

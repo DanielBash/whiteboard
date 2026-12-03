@@ -1,0 +1,4 @@
+Flask>=3.1,<4
+Flask-Sock>=0.7,<1
+gunicorn>=23,<27
+python-dotenv>=1,<2

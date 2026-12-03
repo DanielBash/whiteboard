@@ -79,6 +79,7 @@ class Pointer:
 class Canvas(QtWidgets.QWidget):
     itemAdded = Signal(object)
     itemRemoved = Signal(object)
+    itemPaintChanged = Signal(object)
     itemChanged = Signal(object, str)  # Пустой ключ означает изменение геометрии или состояния
     selectionChanged = Signal()
     toolChanged = Signal(object)
@@ -375,6 +376,7 @@ class Canvas(QtWidgets.QWidget):
         ):  # Прикреплённые объекты, например силы и концы верёвок, перемещаются вместе с основным
             if _seen is None or d not in _seen:
                 self._item_update(d, None, (_seen or set()) | {it})
+        self.itemPaintChanged.emit(it)
         old, new = self._bounds.get(it.id), it.bounds()
         self._bounds[it.id] = new
         r = rect if rect is not None else new.united(old) if old is not None else new

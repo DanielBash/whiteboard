@@ -4,25 +4,24 @@
 
 ## Install and run
 
-From the repository root, use a Python environment and install the listed dependencies plus a Qt binding. The demo also needs Pymunk when its physics simulation runs:
+Install the desktop dependencies and start the board from the repository root:
 
 ```sh
 python -m pip install -r requirements.txt
-python -m pip install PySide6 pymunk
 python main.py
 ```
 
-Alternatively install `PyQt6` instead of `PySide6`. The shim prefers PySide6 when both are installed; set `CANVAS_QT=pyqt6` to prefer PyQt6. NumPy is required by the canvas and graph code. Qt and Pymunk are currently absent from `requirements.txt`.
+The Qt shim supports both PySide6 and PyQt6. Set `CANVAS_QT=pyqt6` to prefer PyQt6 when both bindings are installed.
 
-In the demo, choose a tool on the left and adjust its settings on the right. Select an item to edit its settings; select a graph to edit its expressions. The bottom bar controls undo/redo, drawing replay, physics playback and pages. File and Insert menus provide save, export and sample content.
+In the demo, choose a tool on the left and adjust its settings under the tool palette. Select an item to edit its settings; select a graph to edit its expressions. The bottom bar controls undo/redo, drawing replay, physics playback and pages. File and Insert menus provide save, export and sample content.
 
 ## Embed a board
 
 ```python
 import sys
-from canvas import Canvas, Stroke, Text
-from tools.drawing import Brush
-from canvas.qt import QtWidgets
+from client.canvas import Canvas, Stroke, Text
+from client.tools.drawing import Brush
+from client.canvas.qt import QtWidgets
 
 app = QtWidgets.QApplication(sys.argv)
 board = Canvas()
@@ -49,8 +48,8 @@ The demo's `.board.gz` file is a separate multipage wrapper around canvas snapsh
 ## Graphs and physics
 
 ```python
-from graph import Graph
-from physics import Body, Sim
+from client.graph import Graph
+from client.physics import Body, Sim
 
 graph = board.add(Graph("y = a sin(x)", x=0, y=0))
 graph.settings.a.value = 2

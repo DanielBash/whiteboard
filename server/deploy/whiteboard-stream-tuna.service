@@ -1,0 +1,12 @@
+[Unit]
+Description=Tuna HTTPS tunnel for the whiteboard
+Wants=whiteboard-stream.service
+After=whiteboard-stream.service
+
+[Service]
+ExecStart=/usr/bin/tuna http 127.0.0.1:8793 --subdomain=whiteboard-daniel --https-redirect --inspect=false
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

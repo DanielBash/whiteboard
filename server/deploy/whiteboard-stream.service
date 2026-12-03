@@ -1,0 +1,12 @@
+[Unit]
+Description=Whiteboard live canvas
+After=network.target
+
+[Service]
+WorkingDirectory=%h/apps/whiteboard-stream
+ExecStart=%h/apps/whiteboard-stream/.venv/bin/gunicorn --bind 127.0.0.1:8793 --workers 1 --threads 32 --worker-class gthread server.app:app
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target
