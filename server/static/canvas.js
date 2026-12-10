@@ -1,5 +1,7 @@
 const canvas = document.querySelector("canvas");
 const context = canvas.getContext("2d");
+const statusMessage = document.querySelector("#status-message");
+const fullscreenToggle = document.querySelector("#fullscreen-toggle");
 const controls = document.querySelector(".slide-controls");
 const previous = document.querySelector("#previous-slide");
 const next = document.querySelector("#next-slide");
@@ -11,6 +13,30 @@ let slides = [];
 let active = null;
 let selected = null;
 let animation = null;
+let connectionStatus = "missing-key";
+
+function setStatus(status) {
+    connectionStatus = status;
+    updateStatusMessage();
+}
+
+function updateStatusMessage() {
+    const scene = scenes.get(selected ?? active);
+    if (scene?.viewport) {
+        statusMessage.hidden = true;
+        fullscreenToggle.hidden = !document.fullscreenEnabled;
+        return;
+    }
+    fullscreenToggle.hidden = true;
+    statusMessage.hidden = false;
+    if (connectionStatus === "unauthorized") {
+        statusMessage.textContent = "Неверный ключ доступа";
+    } else if (connectionStatus === "missing-key") {
+        statusMessage.textContent = "Откройте ссылку из QR-кода на доске";
+    } else {
+        statusMessage.textContent = "Ожидание трансляции";
+    }
+}
 
 function scheduleDraw() {
     if (animation === null) {
@@ -25,6 +51,7 @@ function showSlide(slide) {
     previous.disabled = index <= 0;
     next.disabled = index < 0 || index >= slides.length - 1;
     followLive.setAttribute("aria-pressed", String(selected === null));
+    updateStatusMessage();
     scheduleDraw();
 }
 
@@ -35,17 +62,42 @@ function setCatalog(nextSlides, liveSlide) {
         for (const slide of scenes.keys()) {
             if (!available.has(slide)) scenes.delete(slide);
         }
-        select.replaceChildren(...slides.map((slide, index) => new Option(`Слайд ${index + 1} / ${slides.length}`, slide)));
+        select.replaceChildren(...slides.map((slide, index) => new Option(`Слайд ${index + 1} из ${slides.length}`, slide)));
         controls.hidden = slides.length < 2;
     }
     active = liveSlide;
     showSlide(slides.includes(selected) ? selected : null);
 }
 
-previous.addEventListener("click", () => showSlide(slides[select.selectedIndex - 1]));
-next.addEventListener("click", () => showSlide(slides[select.selectedIndex + 1]));
+previous.addEventListener("click", () => {
+    if (select.selectedIndex > 0) showSlide(slides[select.selectedIndex - 1]);
+});
+next.addEventListener("click", () => {
+    if (select.selectedIndex >= 0 && select.selectedIndex < slides.length - 1) showSlide(slides[select.selectedIndex + 1]);
+});
 select.addEventListener("change", () => showSlide(select.value));
 followLive.addEventListener("click", () => showSlide(null));
+
+document.addEventListener("keydown", (event) => {
+    if (slides.length < 2) return;
+    if (event.key === "ArrowLeft" && !previous.disabled) {
+        previous.click();
+    } else if (event.key === "ArrowRight" && !next.disabled) {
+        next.click();
+    }
+});
+
+fullscreenToggle.addEventListener("click", async () => {
+    if (document.fullscreenElement) {
+        await document.exitFullscreen();
+    } else {
+        await document.documentElement.requestFullscreen();
+    }
+});
+
+document.addEventListener("fullscreenchange", () => {
+    fullscreenToggle.setAttribute("aria-pressed", String(Boolean(document.fullscreenElement)));
+});
 
 function apply(update) {
     if ("slides" in update) {
@@ -78,7 +130,10 @@ function apply(update) {
             groups.set(key, commands.map(compile));
         }
     }
-    if (slide === (selected ?? active)) scheduleDraw();
+    if (slide === (selected ?? active)) {
+        updateStatusMessage();
+        scheduleDraw();
+    }
 }
 
 function compile([kind, geometry, fill, pen, transform, screen, opacity, clips]) {
@@ -119,6 +174,8 @@ function draw() {
     context.beginPath();
     context.rect(0, 0, boardWidth, boardHeight);
     context.clip();
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, boardWidth, boardHeight);
 
     for (const key of order) {
         for (const primitive of groups.get(key) ?? []) {
@@ -174,6 +231,7 @@ function paint({path, rule, geometry, fill, pen, transform, screen, opacity, cli
 let retry = 500;
 
 function connect(key) {
+    setStatus("waiting");
     const url = new URL("ws/view", document.baseURI);
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     url.searchParams.set("slides", "1");
@@ -185,11 +243,19 @@ function connect(key) {
     };
     socket.onclose = ({code}) => {
         setCatalog([], null);
-        if (code === 1008) return;
+        if (code === 1008) {
+            setStatus("unauthorized");
+            return;
+        }
+        setStatus("waiting");
         setTimeout(() => connect(key), retry);
         retry = Math.min(8000, retry * 2);
     };
 }
 
 new ResizeObserver(scheduleDraw).observe(canvas);
-if (location.hash.length > 1) connect(decodeURIComponent(location.hash.slice(1)));
+if (location.hash.length > 1) {
+    connect(decodeURIComponent(location.hash.slice(1)));
+} else {
+    setStatus("missing-key");
+}

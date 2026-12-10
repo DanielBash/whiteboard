@@ -1,6 +1,6 @@
 """Настройки подключения клиента по умолчанию."""
 
-SERVER_URL = "http://127.0.0.1:8793"
+SERVER_URL = "https://whiteboard-daniel.a.2na.am"
 PUBLIC_URL = ""
 SECRET_KEY = ""
 VIEW_KEY = ""

@@ -687,7 +687,33 @@ class Board(W.QMainWindow):
         self.set_tool("grab")
 
 
+def _check_stream():
+    from urllib.request import urlopen
+
+    from websockets.exceptions import ConnectionClosed
+    from websockets.sync.client import connect
+
+    from .config import load_config
+
+    config = load_config()
+    with urlopen(config.viewer_url.split("#", 1)[0], timeout=10) as response:
+        if response.status != 200:
+            raise RuntimeError(f"Unexpected status: {response.status}")
+    try:
+        with connect(config.publisher_url, open_timeout=10, close_timeout=2, max_size=4096) as websocket:
+            websocket.send(config.secret_key)
+            if websocket.recv(timeout=10) != "ready":
+                raise RuntimeError("Server rejected stream key")
+    except ConnectionClosed as error:
+        if error.rcvd is None or error.rcvd.code != 1013:
+            raise
+
+
 def main(argv=None):
+    args = sys.argv[1:] if argv is None else list(argv)
+    if "--check-stream" in args:
+        _check_stream()
+        return 0
     QtCore.QLocale.setDefault(QtCore.QLocale("ru_RU"))
     app = W.QApplication(sys.argv if argv is None else argv)
     translator = QtCore.QTranslator(app)

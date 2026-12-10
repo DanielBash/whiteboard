@@ -20,11 +20,20 @@ class StreamConfig:
 
 
 def load_config(path=None):
-    if path is None:
-        path = Path(sys.executable).with_name(".env") if getattr(sys, "frozen", False) else Path(__file__).with_name(".env")
     defaults = {name: value for name, value in vars(settings).items() if name.isupper()}
-    overrides = {name: value for name, value in dotenv_values(path).items() if value is not None}
-    values = {**defaults, **os.environ, **overrides}
+    bundled = Path(__file__).with_name(".env")
+    if path is None:
+        base = {name: value for name, value in dotenv_values(bundled).items() if value is not None}
+        external = Path(sys.executable).with_name(".env") if getattr(sys, "frozen", False) else None
+        overrides = (
+            {name: value for name, value in dotenv_values(external).items() if value is not None}
+            if external is not None
+            else {}
+        )
+        values = {**defaults, **base, **os.environ, **overrides}
+    else:
+        overrides = {name: value for name, value in dotenv_values(path).items() if value is not None}
+        values = {**defaults, **os.environ, **overrides}
     server = urlsplit(values["SERVER_URL"])
     public = urlsplit(values["PUBLIC_URL"] or values["SERVER_URL"])
     for address in (server, public):

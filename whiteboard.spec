@@ -1,5 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 
+from pathlib import Path
+
 from PyInstaller.utils.hooks import collect_all, collect_data_files, collect_submodules
 
 datas = [
@@ -8,6 +10,8 @@ datas = [
     *collect_data_files("certifi"),
     *collect_data_files("PySide6", includes=["translations/qtbase_ru.qm"]),
 ]
+if Path("client/.env").is_file():
+    datas.append(("client/.env", "client"))
 binaries = []
 hiddenimports = [
     "PySide6.QtSvg",

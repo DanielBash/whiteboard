@@ -8,12 +8,36 @@
 <script type="module" src="./static/canvas.js"></script>
 </head>
 <body>
-<canvas aria-label="Слайд доски"></canvas>
-<nav class="slide-controls" aria-label="Навигация по слайдам" hidden>
-    <button id="previous-slide" type="button" aria-label="Предыдущий слайд">‹</button>
-    <select id="slide-select" aria-label="Выбрать слайд"></select>
-    <button id="next-slide" type="button" aria-label="Следующий слайд">›</button>
-    <button id="follow-live" type="button" aria-pressed="true">Прямой эфир</button>
-</nav>
+<main class="stage">
+    <canvas aria-label="Слайд доски"></canvas>
+    <p id="status-message" class="status-message">Откройте ссылку из QR-кода на доске</p>
+    <button id="fullscreen-toggle" class="corner-button" type="button" aria-label="На весь экран" title="На весь экран" hidden>
+        <svg class="icon-expand" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+            <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <svg class="icon-collapse" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+            <path d="M6 2.5V6H2.5M10 2.5V6h3.5M13.5 10H10v3.5M2.5 10H6v3.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+    </button>
+    <nav class="slide-controls" aria-label="Навигация по слайдам" hidden>
+        <button id="previous-slide" class="icon-button" type="button" aria-label="Предыдущий слайд" title="Предыдущий слайд">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+                <path d="M10 3.5 5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+        <div class="select-wrap">
+            <select id="slide-select" aria-label="Выбрать слайд"></select>
+            <svg class="select-chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </div>
+        <button id="next-slide" class="icon-button" type="button" aria-label="Следующий слайд" title="Следующий слайд">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+                <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </button>
+        <button id="follow-live" class="live-button" type="button" aria-pressed="true">Прямой эфир</button>
+    </nav>
+</main>
 </body>
 </html>

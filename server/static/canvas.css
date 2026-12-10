@@ -3,61 +3,178 @@ html, body {
     height: 100%;
     margin: 0;
     overflow: hidden;
-    background: white;
+    background: #eef2f0;
+    color: #233531;
 }
 
 body {
-    display: flex;
-    flex-direction: column;
     height: 100dvh;
-    font: 16px system-ui, sans-serif;
+    font: 500 15px/1.3 "Segoe UI", "Inter", system-ui, sans-serif;
+}
+
+.stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
 }
 
 canvas {
     display: block;
-    flex: 1 1 0;
-    min-height: 0;
     width: 100%;
+    height: 100%;
+}
+
+.status-message {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    margin: 0;
+    padding: 0 20px;
+    text-align: center;
+    color: #5b6e67;
+    font-size: 16px;
+    pointer-events: none;
+}
+
+.status-message[hidden] {
+    display: none;
+}
+
+.corner-button {
+    position: absolute;
+    right: 14px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid #d6dfdb;
+    border-radius: 8px;
+    background: #f4f6f5;
+    color: #233531;
+    cursor: pointer;
+}
+
+.corner-button[hidden] {
+    display: none;
+}
+
+.corner-button:hover {
+    background: #e8eeeb;
+}
+
+.corner-button .icon-collapse {
+    display: none;
+}
+
+.corner-button[aria-pressed="true"] .icon-expand {
+    display: none;
+}
+
+.corner-button[aria-pressed="true"] .icon-collapse {
+    display: block;
 }
 
 .slide-controls:not([hidden]) {
+    position: absolute;
+    left: 50%;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
     display: flex;
-    justify-content: center;
+    align-items: center;
     gap: 6px;
-    padding: 6px 6px max(6px, env(safe-area-inset-bottom));
-    border-top: 1px solid #d5ded9;
+    padding: 6px;
+    border: 1px solid #d6dfdb;
+    border-radius: 10px;
     background: #f4f6f5;
+    box-shadow: 0 2px 10px rgba(23, 60, 50, 0.08);
+    max-width: calc(100vw - 24px);
 }
 
 .slide-controls button,
 .slide-controls select {
     box-sizing: border-box;
-    min-width: 44px;
-    min-height: 44px;
-    padding: 0 8px;
-    border: 1px solid #9aada3;
-    border-radius: 6px;
-    background: white;
+    height: 40px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: #e8eeeb;
     color: #233531;
     font: inherit;
+    font-weight: 600;
 }
 
 .slide-controls button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
 }
 
+.slide-controls button:hover:not(:disabled) {
+    background: #dce6e1;
+}
+
 .slide-controls button:disabled {
-    opacity: 0.45;
+    opacity: 0.4;
     cursor: default;
 }
 
+.icon-button {
+    width: 40px;
+    padding: 0;
+}
+
+.select-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.slide-controls select {
+    appearance: none;
+    padding: 0 30px 0 12px;
+    cursor: pointer;
+    background: #ffffff;
+    border-color: #c5d5cd;
+}
+
+.select-chevron {
+    position: absolute;
+    right: 10px;
+    pointer-events: none;
+    color: #233531;
+}
+
+.live-button {
+    padding: 0 14px;
+    white-space: nowrap;
+}
+
+.live-button[aria-pressed="true"] {
+    border-color: #5a907f;
+    background: #d3ebe1;
+    color: #173c32;
+}
+
+.corner-button:focus-visible,
 .slide-controls :focus-visible {
     outline: 2px solid #286653;
     outline-offset: 2px;
 }
 
-#follow-live[aria-pressed="true"] {
-    border-color: #286653;
-    background: #286653;
-    color: white;
+@media (max-width: 600px) {
+    .slide-controls:not([hidden]) {
+        width: calc(100vw - 24px);
+    }
+
+    .select-wrap {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .slide-controls select {
+        width: 100%;
+    }
 }

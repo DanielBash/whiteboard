@@ -23,10 +23,27 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r client/requirements.txt pyinstaller
 
+      - name: Prepare bundled stream config
+        shell: pwsh
+        env:
+          WHITEBOARD_SECRET_KEY: ${{ secrets.WHITEBOARD_SECRET_KEY }}
+          WHITEBOARD_VIEW_KEY: ${{ secrets.WHITEBOARD_VIEW_KEY }}
+        run: |
+          @"
+          SERVER_URL=https://whiteboard-daniel.a.2na.am
+          SECRET_KEY=$($env:WHITEBOARD_SECRET_KEY)
+          VIEW_KEY=$($env:WHITEBOARD_VIEW_KEY)
+          "@ | Set-Content -Path "client\.env" -Encoding utf8NoBOM
+
       - name: Build whiteboard.exe
         run: pyinstaller --noconfirm whiteboard.spec
 
-      - name: Smoke test executable
+      - name: Remove temporary .env
+        if: always()
+        shell: pwsh
+        run: Remove-Item -Path "client\.env" -ErrorAction SilentlyContinue
+
+      - name: Smoke test executable and server connection
         shell: pwsh
         run: |
           $env:QT_QPA_PLATFORM = "offscreen"
@@ -37,6 +54,12 @@ jobs:
             exit 1
           }
           Stop-Process -Id $proc.Id -Force
+
+          $check = Start-Process -FilePath "dist\whiteboard.exe" -ArgumentList "--check-stream" -Wait -PassThru
+          if ($check.ExitCode -ne 0) {
+            Write-Error "whiteboard.exe --check-stream failed with code $($check.ExitCode)"
+            exit 1
+          }
 
       - name: Upload Windows EXE artifact
         uses: actions/upload-artifact@v4
