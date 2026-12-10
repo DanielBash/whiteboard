@@ -732,8 +732,9 @@ def main(argv=None):
             return _check_stream()
         if arg.startswith("--check-stream="):
             return _check_stream(arg.split("=", 1)[1])
+    smoke = "--smoke-test" in args
     QtCore.QLocale.setDefault(QtCore.QLocale("ru_RU"))
-    app = W.QApplication(sys.argv if argv is None else argv)
+    app = W.QApplication([sys.argv[0], *(a for a in args if a != "--smoke-test")])
     translator = QtCore.QTranslator(app)
     translations = QtCore.QLibraryInfo.path(QtCore.QLibraryInfo.LibraryPath.TranslationsPath)
     if translator.load("qtbase_ru", translations):
@@ -746,6 +747,8 @@ def main(argv=None):
     app.setApplicationName("Доска")
     window = Board()
     window.show()
+    if smoke:
+        QTimer.singleShot(1000, app.quit)
     return app.exec()
 
 

@@ -76,13 +76,17 @@ jobs:
           }
 
           $env:QT_QPA_PLATFORM = "offscreen"
-          $proc = Start-Process -FilePath "dist\whiteboard.exe" -PassThru
-          Start-Sleep -Seconds 10
-          if ($proc.HasExited) {
-            Write-Error "whiteboard.exe exited early with code $($proc.ExitCode)"
+          $proc = Start-Process -FilePath "dist\whiteboard.exe" -ArgumentList "--smoke-test" -PassThru
+          $uiFinished = $proc.WaitForExit(120000)
+          if (-not $uiFinished) {
+            taskkill /PID $proc.Id /T /F 2>$null
+            Write-Error "whiteboard.exe --smoke-test timed out"
             exit 1
           }
-          taskkill /PID $proc.Id /T /F 2>$null
+          if ($proc.ExitCode -ne 0) {
+            Write-Error "whiteboard.exe --smoke-test failed with code $($proc.ExitCode)"
+            exit 1
+          }
 
       - name: Upload Windows EXE artifact
         uses: actions/upload-artifact@v4

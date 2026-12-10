@@ -14,7 +14,12 @@ if Path("client/.env").is_file():
     datas.append(("client/.env", "client"))
 binaries = []
 hiddenimports = [
+    "PySide6",
+    "PySide6.QtCore",
+    "PySide6.QtGui",
+    "PySide6.QtWidgets",
     "PySide6.QtSvg",
+    "shiboken6",
     "google.genai",
     "google.genai.types",
     "google.genai.errors",
