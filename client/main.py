@@ -696,25 +696,32 @@ def _check_stream(log_path=None):
 
     from .config import load_config
 
+    def _log(msg):
+        if log_path:
+            with Path(log_path).open("a", encoding="utf-8") as fh:
+                fh.write(msg + "\n")
+
     try:
+        if log_path:
+            Path(log_path).write_text("started\n", encoding="utf-8")
         config = load_config()
-        with urlopen(config.viewer_url.split("#", 1)[0], timeout=10) as response:
+        _log(f"config: {config.publisher_url}")
+        with urlopen(config.viewer_url.split("#", 1)[0], timeout=15) as response:
             if response.status != 200:
                 raise RuntimeError(f"Unexpected status: {response.status}")
+        _log("https: 200")
         try:
-            with connect(config.publisher_url, open_timeout=10, close_timeout=2, max_size=4096) as websocket:
+            with connect(config.publisher_url, open_timeout=15, close_timeout=2, max_size=4096) as websocket:
                 websocket.send(config.secret_key)
-                if websocket.recv(timeout=10) != "ready":
+                if websocket.recv(timeout=15) != "ready":
                     raise RuntimeError("Server rejected stream key")
         except ConnectionClosed as error:
             if error.rcvd is None or error.rcvd.code != 1013:
                 raise
-        if log_path:
-            Path(log_path).write_text(f"OK {config.publisher_url}\n", encoding="utf-8")
+        _log("OK")
         return 0
     except Exception:
-        if log_path:
-            Path(log_path).write_text(traceback.format_exc(), encoding="utf-8")
+        _log(traceback.format_exc())
         return 1
 
 

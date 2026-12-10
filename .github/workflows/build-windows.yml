@@ -59,29 +59,30 @@ jobs:
       - name: Smoke test executable and server connection
         shell: pwsh
         run: |
-          $env:QT_QPA_PLATFORM = "offscreen"
-          $proc = Start-Process -FilePath "dist\whiteboard.exe" -PassThru
-          Start-Sleep -Seconds 5
-          if ($proc.HasExited) {
-            Write-Error "whiteboard.exe exited early with code $($proc.ExitCode)"
-            exit 1
-          }
-          Stop-Process -Id $proc.Id -Force
-
           $logFile = Join-Path $PWD "stream-check.log"
           $check = Start-Process -FilePath "dist\whiteboard.exe" -ArgumentList "--check-stream=$logFile" -PassThru
-          if (-not $check.WaitForExit(45000)) {
-            Stop-Process -Id $check.Id -Force -ErrorAction SilentlyContinue
-            Write-Error "whiteboard.exe --check-stream timed out"
-            exit 1
-          }
+          $finished = $check.WaitForExit(180000)
           if (Test-Path $logFile) {
             Get-Content $logFile
+          }
+          if (-not $finished) {
+            taskkill /PID $check.Id /T /F 2>$null
+            Write-Error "whiteboard.exe --check-stream timed out"
+            exit 1
           }
           if ($check.ExitCode -ne 0) {
             Write-Error "whiteboard.exe --check-stream failed with code $($check.ExitCode)"
             exit 1
           }
+
+          $env:QT_QPA_PLATFORM = "offscreen"
+          $proc = Start-Process -FilePath "dist\whiteboard.exe" -PassThru
+          Start-Sleep -Seconds 10
+          if ($proc.HasExited) {
+            Write-Error "whiteboard.exe exited early with code $($proc.ExitCode)"
+            exit 1
+          }
+          taskkill /PID $proc.Id /T /F 2>$null
 
       - name: Upload Windows EXE artifact
         uses: actions/upload-artifact@v4
