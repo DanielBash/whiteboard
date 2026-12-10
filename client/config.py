@@ -1,6 +1,7 @@
 """Загрузка и проверка настроек клиента."""
 
 import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import quote, urlsplit, urlunsplit
@@ -18,7 +19,9 @@ class StreamConfig:
     fps: int
 
 
-def load_config(path=Path(__file__).with_name(".env")):
+def load_config(path=None):
+    if path is None:
+        path = Path(sys.executable).with_name(".env") if getattr(sys, "frozen", False) else Path(__file__).with_name(".env")
     defaults = {name: value for name, value in vars(settings).items() if name.isupper()}
     overrides = {name: value for name, value in dotenv_values(path).items() if value is not None}
     values = {**defaults, **os.environ, **overrides}

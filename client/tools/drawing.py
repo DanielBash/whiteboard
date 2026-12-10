@@ -24,10 +24,11 @@ class Brush(Tool):
     spacing = Float(2.5, min=0, max=30, ui=False, label="Расстояние между точками (пикс.)")
     handwriting = Choice(
         "fast", ["off", "fast", "upscaled"], label="Распознавание почерка",
-        choice_labels={"off": "Выключено", "fast": "Быстрое", "upscaled": "Расширенное"},
+        choice_labels={"off": "Выключено", "fast": "Быстрое", "upscaled": "Долгое (с проверкой)"},
     )
     handwriting_language = Choice(
-        "ru", ["ru", "en"], label="Язык почерка", choice_labels={"ru": "Русский", "en": "Английский"},
+        "auto", ["auto", "ru", "en"], label="Язык почерка",
+        choice_labels={"auto": "Русский и английский", "ru": "Русский", "en": "Английский"},
     )
 
     def __init__(self, **kw):

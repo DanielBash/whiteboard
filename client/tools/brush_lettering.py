@@ -27,9 +27,21 @@ def _glyphs():
     return glyphs
 
 
+def _lettering_text(text):
+    return normalize("NFC", text).translate(str.maketrans({
+        "«": '"', "»": '"', "“": '"', "”": '"',
+        "‘": "'", "’": "'", "—": "-", "–": "-", "−": "-",
+        "…": "...", "\u00a0": " ",
+    }))
+
+
+def supports_lettering(text):
+    return bool(text.strip()) and all(char in _glyphs() for char in _lettering_text(text))
+
+
 def brush_lettering(text, center, angle, width, height, style_from):
     glyphs = _glyphs()
-    text = normalize("NFC", text).translate(str.maketrans("«»“”‘’—–", '""""\'\'--'))
+    text = _lettering_text(text)
     paths = []
     advance = 0
     for char in text:
@@ -45,10 +57,12 @@ def brush_lettering(text, center, angle, width, height, style_from):
     right = max(x for path in paths for x, _ in path)
     top = min(y for path in paths for _, y in path)
     bottom = max(y for path in paths for _, y in path)
-    if right <= left or bottom <= top:
+    spans = [(size, span) for size, span in ((width, right - left), (height, bottom - top)) if span > 0]
+    if not spans:
         return []
-    pen_width = min(style_from.width, height * 0.095, width * 0.06)
-    scale = min((width - pen_width) / (right - left), (height - pen_width) / (bottom - top))
+    width_limit = max(width * 0.06, min(width * 0.5, height * 0.055))
+    pen_width = min(style_from.width, height * 0.095, width_limit)
+    scale = min((size - pen_width) / span for size, span in spans)
     transform = QTransform().translate(center.x(), center.y()).rotate(angle).scale(scale, scale)
     transform.translate(-(left + right) / 2, -(top + bottom) / 2)
     group = style_from.group or uuid4().hex[:8]

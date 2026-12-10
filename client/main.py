@@ -123,6 +123,7 @@ class Board(W.QMainWindow):
         self.settings_button = settings = W.QToolButton()
         settings.setObjectName("settingsToggle")
         settings.setDefaultAction(self.settings_action)
+        settings.setIconSize(QtCore.QSize(14, 14))
         settings.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
         settings.setSizePolicy(W.QSizePolicy.Policy.Expanding, W.QSizePolicy.Policy.Fixed)
         self.settings_action.toggled.connect(self._settings_visibility)
@@ -230,6 +231,9 @@ class Board(W.QMainWindow):
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidget(self.panel)
         W.QScroller.grabGesture(scroll.viewport(), W.QScroller.ScrollerGestureType.TouchGesture)
+        icon_dir = Path(__file__).parent / "assets" / "tools"
+        self._arrow_down = QtGui.QIcon(str(icon_dir / "arrow-down.svg"))
+        self._arrow_right = QtGui.QIcon(str(icon_dir / "arrow-right.svg"))
         self.settings_action = QtGui.QAction("Настройки", self)
         self.settings_action.setCheckable(True)
         self.settings_action.setChecked(True)
@@ -238,8 +242,7 @@ class Board(W.QMainWindow):
 
     def _settings_visibility(self):
         expanded = self.settings_action.isChecked()
-        arrow = Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow
-        self.settings_button.setArrowType(arrow)
+        self.settings_action.setIcon(self._arrow_down if expanded else self._arrow_right)
         self.settings_button.setVisible(self._has_settings)
         self.settings_scroll.setVisible(self._has_settings and expanded)
 
@@ -412,6 +415,7 @@ class Board(W.QMainWindow):
             simulation = W.QToolButton()
             simulation.setObjectName("simulationToggle")
             simulation.setText("Симуляция")
+            simulation.setIconSize(QtCore.QSize(14, 14))
             simulation.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
             simulation.setSizePolicy(W.QSizePolicy.Policy.Expanding, W.QSizePolicy.Policy.Fixed)
             simulation.setCheckable(True)
@@ -420,7 +424,7 @@ class Board(W.QMainWindow):
 
             def toggle_simulation(expanded):
                 self._simulation_settings_expanded = expanded
-                simulation.setArrowType(Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow)
+                simulation.setIcon(self._arrow_down if expanded else self._arrow_right)
                 controls.setVisible(expanded)
 
             toggle_simulation(simulation.isChecked())
