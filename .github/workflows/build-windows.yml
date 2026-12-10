@@ -24,16 +24,11 @@ jobs:
           pip install -r client/requirements.txt pyinstaller
 
       - name: Prepare bundled stream config
-        shell: pwsh
         env:
           WHITEBOARD_SECRET_KEY: ${{ secrets.WHITEBOARD_SECRET_KEY }}
           WHITEBOARD_VIEW_KEY: ${{ secrets.WHITEBOARD_VIEW_KEY }}
         run: |
-          @"
-          SERVER_URL=https://whiteboard-daniel.a.2na.am
-          SECRET_KEY=$($env:WHITEBOARD_SECRET_KEY)
-          VIEW_KEY=$($env:WHITEBOARD_VIEW_KEY)
-          "@ | Set-Content -Path "client\.env" -Encoding utf8NoBOM
+          python -c "import os; from pathlib import Path; from dotenv import dotenv_values; p = Path('client/.env'); p.write_text(f'SERVER_URL=https://whiteboard-daniel.a.2na.am\nSECRET_KEY={os.environ[\"WHITEBOARD_SECRET_KEY\"]}\nVIEW_KEY={os.environ[\"WHITEBOARD_VIEW_KEY\"]}\n', encoding='utf-8'); vals = dotenv_values(p); assert all(vals.get(k) for k in ('SERVER_URL', 'SECRET_KEY', 'VIEW_KEY')); print('Bundled keys:', sorted(vals.keys()))"
 
       - name: Build whiteboard.exe
         run: pyinstaller --noconfirm whiteboard.spec
@@ -55,7 +50,16 @@ jobs:
           }
           Stop-Process -Id $proc.Id -Force
 
-          $check = Start-Process -FilePath "dist\whiteboard.exe" -ArgumentList "--check-stream" -Wait -PassThru
+          $logFile = Join-Path $PWD "stream-check.log"
+          $check = Start-Process -FilePath "dist\whiteboard.exe" -ArgumentList "--check-stream=$logFile" -PassThru
+          if (-not $check.WaitForExit(45000)) {
+            Stop-Process -Id $check.Id -Force -ErrorAction SilentlyContinue
+            Write-Error "whiteboard.exe --check-stream timed out"
+            exit 1
+          }
+          if (Test-Path $logFile) {
+            Get-Content $logFile
+          }
           if ($check.ExitCode -ne 0) {
             Write-Error "whiteboard.exe --check-stream failed with code $($check.ExitCode)"
             exit 1

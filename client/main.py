@@ -687,7 +687,8 @@ class Board(W.QMainWindow):
         self.set_tool("grab")
 
 
-def _check_stream():
+def _check_stream(log_path=None):
+    import traceback
     from urllib.request import urlopen
 
     from websockets.exceptions import ConnectionClosed
@@ -695,25 +696,35 @@ def _check_stream():
 
     from .config import load_config
 
-    config = load_config()
-    with urlopen(config.viewer_url.split("#", 1)[0], timeout=10) as response:
-        if response.status != 200:
-            raise RuntimeError(f"Unexpected status: {response.status}")
     try:
-        with connect(config.publisher_url, open_timeout=10, close_timeout=2, max_size=4096) as websocket:
-            websocket.send(config.secret_key)
-            if websocket.recv(timeout=10) != "ready":
-                raise RuntimeError("Server rejected stream key")
-    except ConnectionClosed as error:
-        if error.rcvd is None or error.rcvd.code != 1013:
-            raise
+        config = load_config()
+        with urlopen(config.viewer_url.split("#", 1)[0], timeout=10) as response:
+            if response.status != 200:
+                raise RuntimeError(f"Unexpected status: {response.status}")
+        try:
+            with connect(config.publisher_url, open_timeout=10, close_timeout=2, max_size=4096) as websocket:
+                websocket.send(config.secret_key)
+                if websocket.recv(timeout=10) != "ready":
+                    raise RuntimeError("Server rejected stream key")
+        except ConnectionClosed as error:
+            if error.rcvd is None or error.rcvd.code != 1013:
+                raise
+        if log_path:
+            Path(log_path).write_text(f"OK {config.publisher_url}\n", encoding="utf-8")
+        return 0
+    except Exception:
+        if log_path:
+            Path(log_path).write_text(traceback.format_exc(), encoding="utf-8")
+        return 1
 
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else list(argv)
-    if "--check-stream" in args:
-        _check_stream()
-        return 0
+    for arg in args:
+        if arg == "--check-stream":
+            return _check_stream()
+        if arg.startswith("--check-stream="):
+            return _check_stream(arg.split("=", 1)[1])
     QtCore.QLocale.setDefault(QtCore.QLocale("ru_RU"))
     app = W.QApplication(sys.argv if argv is None else argv)
     translator = QtCore.QTranslator(app)
