@@ -24,11 +24,29 @@ jobs:
           pip install -r client/requirements.txt pyinstaller
 
       - name: Prepare bundled stream config
+        shell: pwsh
         env:
           WHITEBOARD_SECRET_KEY: ${{ secrets.WHITEBOARD_SECRET_KEY }}
           WHITEBOARD_VIEW_KEY: ${{ secrets.WHITEBOARD_VIEW_KEY }}
         run: |
-          python -c "import os; from pathlib import Path; from dotenv import dotenv_values; p = Path('client/.env'); p.write_text(f'SERVER_URL=https://whiteboard-daniel.a.2na.am\nSECRET_KEY={os.environ[\"WHITEBOARD_SECRET_KEY\"]}\nVIEW_KEY={os.environ[\"WHITEBOARD_VIEW_KEY\"]}\n', encoding='utf-8'); vals = dotenv_values(p); assert all(vals.get(k) for k in ('SERVER_URL', 'SECRET_KEY', 'VIEW_KEY')); print('Bundled keys:', sorted(vals.keys()))"
+          @'
+          import os
+          from pathlib import Path
+          from dotenv import dotenv_values
+
+          path = Path("client/.env")
+          path.write_text(
+              "\n".join([
+                  "SERVER_URL=https://whiteboard-daniel.a.2na.am",
+                  f"SECRET_KEY={os.environ['WHITEBOARD_SECRET_KEY']}",
+                  f"VIEW_KEY={os.environ['WHITEBOARD_VIEW_KEY']}",
+              ]) + "\n",
+              encoding="utf-8",
+          )
+          vals = dotenv_values(path)
+          assert all(vals.get(k) for k in ("SERVER_URL", "SECRET_KEY", "VIEW_KEY"))
+          print("Bundled keys:", sorted(vals.keys()))
+          '@ | python -
 
       - name: Build whiteboard.exe
         run: pyinstaller --noconfirm whiteboard.spec
